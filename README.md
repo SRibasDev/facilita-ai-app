@@ -1,49 +1,113 @@
 # FacilitaAi
 
-App Android para comparar ofertas de entrega por lucro estimado por hora. Há turnos de simulação e turnos por notificações. Os dados de cada modo ficam separados no aparelho.
+O FacilitaAi ajuda entregadores de moto a decidir quais ofertas compensam mais. O app compara valor, distância, duração prevista e custos da moto, organiza o turno e registra os ganhos no aparelho.
 
-## Experimentar
+## O que o app resolve
 
-1. Abra **Início** e toque em **Iniciar turno**. O aplicativo gera três ofertas com prazo de validade.
-2. Compare o lucro por hora, confirme o aceite e conclua a entrega. O custo estimado é guardado no aceite. Abra **Ganhos** para conferir receita, custo e distância.
-3. Em **Ajustes**, altere os custos da moto ou selecione **Falha no aceite**, **Resultado incerto** ou **Encaminhamento manual**. Salve e teste o próximo aceite.
-4. Para comparar com uma oferta sem duração, habilite **Incluir oferta incompleta**, salve e toque em **Gerar novas ofertas**.
+- **Comparar ofertas de valores e durações diferentes.** O ranking destaca o maior lucro estimado por hora entre as ofertas com dados suficientes.
+- **Concentrar a decisão em uma tela.** O entregador pode aceitar ou recusar uma oferta no FacilitaAi. Quando a notificação oferece uma ação compatível e o acesso foi autorizado, o app envia a decisão à plataforma de origem.
+- **Acompanhar o que sobra.** O histórico registra receita, custo estimado e distância. A aba Mapa agrupa os ganhos por região e faixa de horário.
 
-5. Ao concluir, informe opcionalmente o bairro e a cidade. **Mapa** agrupa os ganhos por região e horário e abre a região no app de mapas.
+## Instalar no Android
+
+A versão de teste **0.2.0** roda no **Android 8 ou superior**.
+
+1. Abra a página de download no celular. Se aparecer uma tela de login, use a conta do ChatGPT que tem acesso à página privada. [Baixar o APK do FacilitaAi](https://facilitaai-apk.effortlesstapir16.chatgpt.site)
+2. Toque em **Baixar o APK de teste** e abra `facilitaai-0.2.0-debug.apk` quando o download terminar.
+3. Se o Android pedir autorização para instalar pelo navegador ou gerenciador de arquivos, conceda a permissão solicitada e conclua a instalação.
+4. Abra **FacilitaAi**. O APK publicado pode ser instalado sobre a versão publicada anterior, preservando o histórico local.
+
+Se a página estiver indisponível, você pode gerar o APK localmente. [Instruções de compilação](#compilar-e-instalar-pelo-código-fonte)
+
+## Telas
+
+As capturas mostram o app com dados simulados.
+
+| Início | Ganhos |
+| --- | --- |
+| <img src="docs/imagens/inicio.png" width="240" alt="Turno em andamento com ofertas, lucros por hora e botões Aceitar e Recusar"> | <img src="docs/imagens/ganhos.png" width="240" alt="Resumo da receita, lucro estimado, custos e distância com filtros de histórico"> |
+
+| Mapa | Ajustes |
+| --- | --- |
+| <img src="docs/imagens/mapa.png" width="240" alt="Ganhos por região, filtros de horário e opção para abrir a região no mapa"> | <img src="docs/imagens/ajustes.png" width="240" alt="Campos de custos da moto e botão fixo Salvar ajustes"> |
+
+## Primeiro turno em simulação
+
+1. Em **Início**, toque em **Iniciar turno**. O app cria ofertas fictícias de iFood, 99Food e Uber.
+2. Compare as ofertas e toque em **Aceitar** ou **Recusar**. A simulação permite experimentar o fluxo dentro do FacilitaAi.
+3. Ao concluir uma entrega ativa, informe o bairro e a cidade se quiser que ela apareça no **Mapa**. Em **Ganhos**, confira a receita, a distância e o custo estimado, com filtros por data e plataforma.
+4. Em **Ajustes**, configure combustível, consumo, manutenção e meta. Na seção **Simulação**, experimente falha, resultado incerto ou encaminhamento manual. A opção **Incluir oferta incompleta** vale para o próximo lote gerado.
+
+O app guarda a estimativa de custo ao aceitar a oferta. O histórico da entrega concluída usa essa estimativa mesmo se os ajustes de combustível ou manutenção mudarem durante a corrida. Ganhos simulados e ganhos do turno por notificações ficam separados.
 
 ## Turno por notificações
 
-Em **Ajustes**, selecione os apps de entrega, salve e autorize o acesso a notificações do Android. Em **Início**, escolha **Iniciar por notificações**. O leitor só considera os apps oficiais selecionados durante esse turno. O conteúdo da notificação é interpretado no aparelho e os dados reconhecidos da oferta são guardados com uma janela local de dois minutos. [NotificationListenerService](https://developer.android.com/reference/android/service/notification/NotificationListenerService)
+1. Em **Ajustes**, selecione os apps de entrega que autoriza, salve e toque em **Autorizar acesso às notificações**. Conceda a permissão ao FacilitaAi nas configurações do Android.
+2. Em **Início**, toque em **Iniciar por notificações**. Durante esse turno, o FacilitaAi interpreta no aparelho as ofertas reconhecidas dos apps oficiais selecionados. Os dados reconhecidos têm uma janela local de dois minutos para comparação.
+3. Ao decidir, toque em **Aceitar** ou **Recusar** e confirme. Com **Usar ações das notificações** ativo, o FacilitaAi aciona o botão compatível que o app de entrega disponibilizou na notificação por meio de um `PendingIntent` do Android. Ative a opção quando a plataforma autorizar esse uso. [Ações de notificação no Android](https://developer.android.com/reference/android/app/Notification.Action)
+4. Use **Abrir** para decidir no app de origem ou verificar o resultado da ação enviada. Registre o resultado no FacilitaAi. Enquanto um resultado estiver incerto, o app bloqueia novas decisões para evitar aceites simultâneos.
 
-Ative **Usar ações das notificações** quando a plataforma permitir essa forma de integração. Depois de confirmar **Aceitar** ou **Recusar**, o app usa a ação correspondente quando ela está exposta na própria oferta. **Abrir** leva ao app de origem para decidir ou conferir o resultado. A confirmação manual libera as demais ações do turno. A disponibilidade desse fluxo depende das notificações recebidas de cada plataforma. [Ações de notificação no Android](https://developer.android.com/reference/android/app/Notification.Action)
+No Android 13 ou superior, o sistema pode bloquear o acesso às notificações de apps instalados via APK. Se aparecer **Configuração restrita**, abra **Configurações → Apps → FacilitaAi**, toque no menu de três pontos, selecione **Permitir configurações restritas** e volte para autorizar o acesso às notificações. [Configurações restritas do Android](https://support.google.com/android/answer/12623953?hl=pt-BR)
 
-Em **Ajustes**, ative **Alerta sonoro** para receber um toque curto em ofertas reconhecidas. **Cartão flutuante** mostra o valor quando o FacilitaAi está em segundo plano e depende da autorização de sobreposição. Os botões de teste permitem conferir esses controles no aparelho.
+A compatibilidade com as notificações e ações de cada plataforma ainda precisa ser validada com contas reais de entregador. Para testar sem acessar os apps de entrega, use o turno simulado.
 
-O endereço de casa é opcional em **Ajustes**. Use **Navegar para casa** em **Mapa** ou **Navegar para entrega** durante uma entrega ativa. As rotas são abertas no app de mapas do aparelho quando o usuário solicita.
+### Alertas e navegação
 
-## Como funcionaria o aceite automático
+- **Alerta sonoro** toca quando chega uma oferta reconhecida. Use **Testar som** em Ajustes para conferir no aparelho.
+- **Cartão flutuante** mostra ofertas com o FacilitaAi em segundo plano. Ative o cartão, autorize a sobreposição no Android e use **Testar cartão**.
+- **Mapa** reúne o histórico por região e faixa de horário e abre a região no app de mapas. Informe o bairro e a cidade ao concluir a entrega para alimentar essa aba.
+- **Navegar para entrega** abre o destino informado durante uma entrega ativa. Para usar **Navegar para casa**, salve o endereço opcional em Ajustes.
 
-O motoboy ativaria o modo automático durante o turno, escolheria as plataformas autorizadas e definiria limites como lucro mínimo por hora e distância máxima. Ele também poderia ativar separadamente a recusa automática de outras ofertas e desligar cada opção a qualquer momento.
+## Como o lucro é estimado
 
-1. **Receber e comparar.** Um adaptador por plataforma receberia as ofertas por uma integração autorizada. Ele padronizaria o identificador, o valor, a distância, o tempo estimado e a validade. O motor descontaria combustível e manutenção e compararia o lucro estimado por hora. Ofertas com dados insuficientes ficariam para revisão manual.
-2. **Reservar e enviar o aceite.** Se a melhor oferta atender às regras e houver disponibilidade no turno, o app registraria uma única tentativa de aceite antes de enviá-la. O adaptador usaria uma API oficial ou uma ação oferecida pela própria plataforma, quando ela der suporte à automação. A reserva local bloquearia tentativas simultâneas. Quando a integração aceitar uma chave de idempotência, a mesma chave identificaria a tentativa para evitar duplicatas.
-3. **Confirmar pela plataforma.** A entrega só passaria a ativa após a confirmação externa do aceite daquela oferta. Se a resposta for inconclusiva, o app consultaria o estado ou pediria que o motoboy verificasse o resultado. Um novo aceite ficaria bloqueado até resolver a pendência.
-4. **Tratar as demais ofertas.** Depois da confirmação, o app reavaliaria as ofertas restantes. Se o motoboy tiver autorizado a recusa automática e a plataforma oferecer uma ação suportada, o adaptador enviaria a recusa. Nos demais casos, o app poderia ocultar as sugestões da própria tela. Qualquer pausa de plataforma exigiria autorização e suporte específicos.
+```text
+Custo por km = preço do litro ÷ consumo em km/L + reserva de manutenção por km
+Custo da entrega = distância × custo por km
+Lucro estimado = valor da oferta − custo da entrega
+Lucro estimado por hora = lucro estimado × 60 ÷ duração prevista em minutos
+```
 
-O modo automático por regras descrito nesta seção depende da validação das integrações de cada plataforma. Na versão de teste, o motoboy decide e confirma cada aceite ou recusa na tela.
+Com gasolina a R$ 6,20/L, consumo de 35 km/L e manutenção de R$ 0,15/km, o custo fica em torno de R$ 0,327/km. Uma oferta de R$ 18,50 por 5,2 km e 22 minutos deixa cerca de **R$ 16,80** depois desses custos, ou **R$ 45,82 por hora**. As ofertas incompletas aparecem sinalizadas para revisão.
 
-## Compilar e testar
+## Compilar e instalar pelo código-fonte
 
-Abra o projeto no Android Studio com JDK 17 ou superior e Android SDK 35. O APK de depuração roda a partir do Android 8 (API 26).
+Use **JDK 17 ou superior**, **Android SDK 35** e o Gradle Wrapper do projeto. Para clonar, autentique-se no GitHub com acesso ao repositório privado. Ao usar o Android Studio, abra a pasta clonada e sincronize o Gradle.
 
 ```sh
+git clone https://github.com/SRibasDev/facilita-ai-app.git
+cd facilita-ai-app
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-O APK gerado fica em `app/build/outputs/apk/debug/app-debug.apk`. Os testes exercitam ranking, preservação do custo no aceite, leitura de ofertas, autorização do turno, conciliação de ações, expiração e conclusão idempotente.
+No PowerShell, execute `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` na pasta do projeto. Se o Gradle precisar da localização do SDK, ajuste-a no Android Studio ou no `local.properties` da sua máquina.
 
-## Decisões de implementação
+O build gera `app/build/outputs/apk/debug/app-debug.apk`. Abra o APK no aparelho ou instale com o ADB em um Android com depuração USB ativada.
 
-- Kotlin e Jetpack Compose com quatro abas. O DataStore grava as mudanças de turno, a reserva da decisão e o histórico em transações locais.
-- O cálculo usa o custo do combustível por km mais a reserva de manutenção. O arredondamento ocorre na exibição. Com R$ 6,20/L, 35 km/L e R$ 0,15/km de manutenção, a primeira oferta iFood dá R$ 16,80 de lucro variável estimado e R$ 45,82/h.
-- O leitor de ofertas é experimental. A confirmação de compatibilidade com as contas reais de entregadores requer testes nas plataformas selecionadas.
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Uma atualização pelo Android exige que os dois APKs usem a mesma assinatura. Para atualizar a versão de teste já instalada, use o APK da página de download.
+
+## Arquitetura e dados
+
+```mermaid
+flowchart LR
+    A[Ofertas simuladas] --> C[Motor do turno]
+    B[Notificações autorizadas] --> N[Leitor de ofertas]
+    N --> C
+    C --> D[DataStore local]
+    D --> E[Interface Compose]
+    E --> C
+```
+
+- `domain` reúne os modelos, o cálculo, o simulador e o serviço de turno. Cada decisão reserva a oferta antes do envio e registra o resultado na sessão.
+- `platform` lê as notificações autorizadas e usa recursos do Android para alertas, cartão flutuante e abertura de apps de entrega ou mapas. O leitor avalia apenas os apps selecionados no turno por notificações. [NotificationListenerService](https://developer.android.com/reference/android/service/notification/NotificationListenerService)
+- `data` grava os ajustes, o turno, a decisão pendente e o histórico com DataStore. O app processa localmente o texto recebido e guarda os dados reconhecidos da oferta.
+- `ui` contém as quatro abas em Jetpack Compose. O endereço de casa é opcional e só é passado ao app de mapas ao pedir uma rota.
+
+Os testes unitários cobrem ranking, custo no aceite, leitura de ofertas, autorização do turno, conciliação de decisões, expiração e registros duplicados. A revisão da versão também exercitou a interface em Android simulado.
+
+## Evolução do aceite automático
+
+O fluxo atual parte de uma decisão do motoboy na tela. O modo previsto por regras permitiria autorizar previamente as plataformas e definir limites, como lucro mínimo por hora e distância máxima. Uma integração autorizada enviaria apenas a oferta que cumpre essas regras, verificaria o resultado antes de liberar outra decisão e trataria as demais ofertas conforme as permissões escolhidas pelo motoboy.

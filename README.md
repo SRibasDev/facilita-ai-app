@@ -11,6 +11,17 @@ Prova de conceito Android para testar a comparação de ofertas de entrega. O ap
 
 Um resultado incerto ou um encaminhamento exige que você informe o desfecho antes de outro aceite. A recusa e o encaminhamento funcionam dentro da simulação.
 
+## Como funcionaria o aceite automático
+
+O motoboy ativaria o modo automático durante o turno, escolheria as plataformas autorizadas e definiria limites como lucro mínimo por hora e distância máxima. Ele também poderia ativar separadamente a recusa automática de outras ofertas e desligar cada opção a qualquer momento.
+
+1. **Receber e comparar.** Um adaptador por plataforma receberia as ofertas por uma integração autorizada. Ele padronizaria o identificador, o valor, a distância, o tempo estimado e a validade. O motor descontaria combustível e manutenção e compararia o lucro estimado por hora. Ofertas com dados insuficientes ficariam para revisão manual.
+2. **Reservar e enviar o aceite.** Se a melhor oferta atender às regras e houver disponibilidade no turno, o app registraria uma única tentativa de aceite antes de enviá-la. O adaptador usaria uma API oficial ou uma ação oferecida pela própria plataforma, quando ela der suporte à automação. A reserva local bloquearia tentativas simultâneas. Quando a integração aceitar uma chave de idempotência, a mesma chave identificaria a tentativa para evitar duplicatas.
+3. **Confirmar pela plataforma.** A entrega só passaria a ativa após a confirmação externa do aceite daquela oferta. Se a resposta for inconclusiva, o app consultaria o estado ou pediria que o motoboy verificasse o resultado. Um novo aceite ficaria bloqueado até resolver a pendência.
+4. **Tratar as demais ofertas.** Depois da confirmação, o app reavaliaria as ofertas restantes. Se o motoboy tiver autorizado a recusa automática e a plataforma oferecer uma ação suportada, o adaptador enviaria a recusa. Nos demais casos, o app poderia ocultar as sugestões da própria tela. Qualquer pausa de plataforma exigiria autorização e suporte específicos.
+
+O APK atual usa ofertas fictícias e exige confirmação na tela para simular o aceite. O modo automático descrito aqui depende da validação das integrações de cada plataforma.
+
 ## Compilar e testar
 
 Abra o projeto no Android Studio com JDK 17 ou superior e Android SDK 35. O APK de depuração roda a partir do Android 8 (API 26).

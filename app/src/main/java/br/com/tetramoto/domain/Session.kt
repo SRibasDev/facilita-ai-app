@@ -13,10 +13,21 @@ enum class Platform(val label: String) {
 enum class OfferStatus { AVAILABLE, EXPIRED, REJECTED, ACCEPTED, COMPLETED, CANCELLED }
 enum class AcceptanceStatus { PENDING, UNKNOWN, MANUAL }
 enum class MockScenario { CONFIRMED, FAILED, UNKNOWN, MANUAL }
+enum class ShiftMode { SIMULATION, NOTIFICATIONS }
+enum class OfferDecision { ACCEPT, REJECT }
 
 enum class Notice {
-    OFFER_UNAVAILABLE, ACTION_BLOCKED, ACCEPT_FAILED, REJECTED, COMPLETED, CANCELLED, SHIFT_ENDED
+    OFFER_UNAVAILABLE, ACTION_BLOCKED, ACCEPT_FAILED, REJECT_FAILED, REJECTED, COMPLETED, CANCELLED, SHIFT_ENDED
 }
+
+@Serializable
+data class AppPreferences(
+    val platforms: Set<Platform> = emptySet(),
+    val notificationActions: Boolean = false,
+    val soundAlerts: Boolean = false,
+    val floatingCard: Boolean = false,
+    val home: String = "",
+)
 
 @Serializable
 data class VehicleSettings(
@@ -49,6 +60,7 @@ data class Offer(
     val minutes: Int?,
     val expiresAt: Long,
     val status: OfferStatus = OfferStatus.AVAILABLE,
+    val notificationThread: String? = null,
 ) {
     fun availableAt(at: Long): Boolean = status == OfferStatus.AVAILABLE && expiresAt > at
 }
@@ -59,13 +71,24 @@ data class Shift(
     val startedAt: Long,
     val endedAt: Long? = null,
     val batch: Int = 1,
+    val mode: ShiftMode = ShiftMode.SIMULATION,
 )
 
 @Serializable
-data class Acceptance(val token: String, val offerId: String, val status: AcceptanceStatus)
+data class Acceptance(
+    val token: String,
+    val offerId: String,
+    val status: AcceptanceStatus,
+    val decision: OfferDecision = OfferDecision.ACCEPT,
+    val estimatedCostCents: Long? = null,
+)
 
 @Serializable
-data class ActiveDelivery(val offerId: String, val confirmedAt: Long)
+data class ActiveDelivery(
+    val offerId: String,
+    val confirmedAt: Long,
+    val estimatedCostCents: Long? = null,
+)
 
 @Serializable
 data class Delivery(
@@ -76,6 +99,8 @@ data class Delivery(
     val variableCostCents: Long?,
     val confirmedAt: Long,
     val completedAt: Long,
+    val region: String = "",
+    val mode: ShiftMode = ShiftMode.SIMULATION,
 )
 
 @Serializable
@@ -90,6 +115,7 @@ data class SessionState(
     val active: ActiveDelivery? = null,
     val deliveries: List<Delivery> = emptyList(),
     val notice: Notice? = null,
+    val preferences: AppPreferences = AppPreferences(),
 ) {
     val locked: Boolean get() = active != null || acceptance != null
 }

@@ -157,6 +157,89 @@ class ShiftServiceTest {
         assertEquals(1, store.current.pastShifts.size)
     }
 
+    @Test
+    fun completingAfterEditingCostsKeepsTheQuoteAtAcceptance() = runBlocking {
+        val (store, service) = fixture()
+        service.accept(store.current.offers.first { it.platform == Platform.IFOOD }.id)
+        service.configure(VehicleSettings(wearCentsPerKm = 45), MockScenario.CONFIRMED, false)
+        service.complete("Pinheiros, São Paulo")
+
+        val delivery = store.current.deliveries.single()
+        assertEquals(170L, delivery.variableCostCents)
+        assertEquals("Pinheiros, São Paulo", delivery.region)
+        assertEquals(ShiftMode.SIMULATION, delivery.mode)
+    }
+
+    @Test
+    fun notificationsRequireAnActiveConnectedShiftAndAnAllowedPlatform() = runBlocking {
+        val clock = FakeClock()
+        val (store, service) = fixture(clock)
+        val offer = liveOffer(clock)
+        assertFalse(service.ingest(offer, clock.value))
+        service.endShift()
+        service.startShift(ShiftMode.NOTIFICATIONS)
+        assertTrue(store.current.offers.isEmpty())
+        assertFalse(service.ingest(offer, clock.value))
+        service.configure(store.current.settings, MockScenario.CONFIRMED, false,
+            AppPreferences(platforms = setOf(Platform.IFOOD)))
+        assertFalse(service.ingest(offer, clock.value - 1))
+        assertTrue(service.ingest(offer, clock.value))
+        assertFalse(service.ingest(offer, clock.value))
+        service.generateOffers()
+        assertEquals(listOf(offer), store.current.offers)
+
+        service.configure(store.current.settings, MockScenario.CONFIRMED, false, AppPreferences())
+        assertEquals(OfferStatus.EXPIRED, store.current.offers.single().status)
+    }
+
+    @Test
+    fun connectedRejectionWaitsForConfirmationAndNeverCreatesDelivery() = runBlocking {
+        val clock = FakeClock()
+        val store = MemoryStore()
+        val requested = mutableListOf<OfferDecision>()
+        val service = ShiftService(store, connected = ConnectedActions { _, decision, _ ->
+            requested += decision
+            AdapterResult.UNKNOWN
+        }) { clock.value }
+        service.configure(store.current.settings, MockScenario.CONFIRMED, false,
+            AppPreferences(platforms = setOf(Platform.IFOOD), notificationActions = true))
+        service.startShift(ShiftMode.NOTIFICATIONS)
+        val offer = liveOffer(clock)
+        assertTrue(service.ingest(offer, clock.value))
+        service.reject(offer.id)
+        assertEquals(AcceptanceStatus.UNKNOWN, store.current.acceptance?.status)
+        assertEquals(OfferStatus.AVAILABLE, store.current.offers.single().status)
+        service.accept(offer.id)
+        assertEquals(listOf(OfferDecision.REJECT), requested)
+
+        service.reconcile(true)
+        assertEquals(OfferStatus.REJECTED, store.current.offers.single().status)
+        assertNull(store.current.active)
+        assertTrue(store.current.deliveries.isEmpty())
+    }
+
+    @Test
+    fun connectedManualAcceptanceRequiresVerificationAndKeepsRealHistorySeparate() = runBlocking {
+        val clock = FakeClock()
+        val store = MemoryStore()
+        val service = ShiftService(store) { clock.value }
+        service.configure(store.current.settings, MockScenario.CONFIRMED, false,
+            AppPreferences(platforms = setOf(Platform.IFOOD)))
+        service.startShift(ShiftMode.NOTIFICATIONS)
+        val offer = liveOffer(clock)
+        assertTrue(service.ingest(offer, clock.value))
+        service.accept(offer.id)
+        assertEquals(AcceptanceStatus.MANUAL, store.current.acceptance?.status)
+        assertNull(store.current.active)
+        service.reconcile(true)
+        service.complete("Centro, Curitiba")
+        assertEquals(ShiftMode.NOTIFICATIONS, store.current.deliveries.single().mode)
+        assertEquals("Centro, Curitiba", store.current.deliveries.single().region)
+    }
+
+    private fun liveOffer(clock: FakeClock): Offer =
+        NotificationOffer.parse(Platform.IFOOD, "system-key", clock.value, "Nova entrega", "R$ 18,50 · 5,2 km · 22 min")!!
+
     private suspend fun fixture(
         clock: FakeClock = FakeClock(),
         adapter: AcceptAdapter = MockAdapter,

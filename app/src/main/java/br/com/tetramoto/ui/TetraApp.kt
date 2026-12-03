@@ -19,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -60,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tetramoto.R
 import br.com.tetramoto.TetraViewModel
 import br.com.tetramoto.domain.Delivery
+import br.com.tetramoto.domain.ShiftMode
 import java.math.BigDecimal
 import java.text.NumberFormat
 import java.time.Instant
@@ -103,6 +105,7 @@ private val type = Typography(
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Início", Icons.Default.Home),
     EARNINGS("Ganhos", Icons.AutoMirrored.Filled.List),
+    MAP("Mapa", Icons.Default.Place),
     SETTINGS("Ajustes", Icons.Default.Settings),
 }
 
@@ -115,16 +118,20 @@ fun TetraApp(model: TetraViewModel) {
     LaunchedEffect(model) {
         model.messages.collect { snackbars.showSnackbar(it) }
     }
+    LaunchedEffect(model) { model.homeRequests.collect { tab = Tab.HOME } }
 
     MaterialTheme(colorScheme = colors, typography = type) {
         Scaffold(
-            topBar = { Header() },
+            topBar = { Header(ui.session?.shift?.mode == ShiftMode.NOTIFICATIONS) },
             bottomBar = {
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     Tab.entries.forEach { item ->
                         NavigationBarItem(
                             selected = tab == item,
-                            onClick = { tab = item },
+                            onClick = {
+                                snackbars.currentSnackbarData?.dismiss()
+                                tab = item
+                            },
                             icon = { Icon(item.icon, contentDescription = null) },
                             label = { Text(item.label) },
                             colors = NavigationBarItemDefaults.colors(
@@ -154,16 +161,21 @@ fun TetraApp(model: TetraViewModel) {
                     }
                     state == null -> CircularProgressIndicator(Modifier.padding(28.dp))
                     else -> tabs.SaveableStateProvider(tab.name) {
-                        Column(
-                            Modifier.widthIn(max = 680.dp).fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            when (tab) {
-                                Tab.HOME -> ShiftScreen(state, ui.now, model)
-                                Tab.EARNINGS -> EarningsScreen(state, ui.now)
-                                Tab.SETTINGS -> SettingsScreen(state, model)
+                        val content = Modifier.widthIn(max = 680.dp)
+                        if (tab == Tab.SETTINGS) {
+                            SettingsScreen(state, ui.access, model, content)
+                        } else {
+                            Column(
+                                content.fillMaxSize().verticalScroll(rememberScrollState())
+                                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                when (tab) {
+                                    Tab.HOME -> ShiftScreen(state, ui.now, ui.access, model) { tab = Tab.SETTINGS }
+                                    Tab.EARNINGS -> EarningsScreen(state, ui.now)
+                                    Tab.MAP -> MapScreen(state, model) { tab = Tab.SETTINGS }
+                                    Tab.SETTINGS -> Unit
+                                }
                             }
                         }
                     }
@@ -174,7 +186,7 @@ fun TetraApp(model: TetraViewModel) {
 }
 
 @Composable
-private fun Header() {
+private fun Header(connected: Boolean) {
     Surface(color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.Center) {
             Row(
@@ -189,7 +201,7 @@ private fun Header() {
                     tint = Color.Unspecified,
                 )
                 Text(stringResource(R.string.app_name), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                Pill("MODO DE TESTE", highlighted = true)
+                Pill(if (connected) "NOTIFICAÇÕES" else "MODO DE TESTE", highlighted = true)
             }
         }
     }
@@ -224,13 +236,17 @@ internal fun Pill(label: String, highlighted: Boolean = false) {
 }
 
 @Composable
-internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun Panel(modifier: Modifier = Modifier, compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        Column(
+            Modifier.padding(if (compact) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+            content = content,
+        )
     }
 }
 

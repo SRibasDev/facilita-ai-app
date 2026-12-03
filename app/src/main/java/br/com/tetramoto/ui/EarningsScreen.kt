@@ -27,22 +27,25 @@ import java.time.format.DateTimeFormatter
 internal fun EarningsScreen(state: SessionState, now: Long) {
     var todayOnly by rememberSaveable { mutableStateOf(true) }
     var platform by rememberSaveable { mutableStateOf<Platform?>(null) }
+    var mode by rememberSaveable { mutableStateOf(state.preferredHistoryMode()) }
     val date = localDate(now)
-    val deliveries = remember(state.deliveries, date, todayOnly, platform) {
+    val deliveries = remember(state.deliveries, date, todayOnly, platform, mode) {
         state.deliveries.asReversed().filter {
-            (!todayOnly || localDate(it.completedAt) == date) && (platform == null || it.platform == platform)
+            it.mode == mode && (!todayOnly || localDate(it.completedAt) == date) &&
+                (platform == null || it.platform == platform)
         }
     }
     val totals = remember(deliveries) { deliveries.totals() }
     val todayStart = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val shifts = state.pastShifts + listOfNotNull(state.shift)
+    val shifts = (state.pastShifts + listOfNotNull(state.shift)).filter { it.mode == mode }
     val onDuty = shifts.sumOf { shift ->
         val start = if (todayOnly) maxOf(todayStart, shift.startedAt) else shift.startedAt
         ((shift.endedAt ?: now) - start).coerceAtLeast(0)
     }
 
     SectionTitle("Ganhos", large = true)
-    SupportingText("Receitas e custos variáveis das entregas simuladas.")
+    SupportingText("Receitas e custos variáveis das entregas concluídas.")
+    HistoryModeSelector(mode) { mode = it }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilterChip(selected = todayOnly, onClick = { todayOnly = true }, label = { Text("Hoje") })
         FilterChip(selected = !todayOnly, onClick = { todayOnly = false }, label = { Text("Todo o histórico") })
@@ -71,7 +74,7 @@ internal fun EarningsScreen(state: SessionState, now: Long) {
     if (deliveries.isEmpty()) {
         Panel {
             Text("Nenhuma entrega no período", style = MaterialTheme.typography.titleMedium)
-            SupportingText("Conclua uma oferta simulada para registrar uma entrega aqui.")
+            SupportingText("Conclua uma oferta neste modo para registrar uma entrega aqui.")
         }
     }
     deliveries.forEach { DeliveryRow(it) }
